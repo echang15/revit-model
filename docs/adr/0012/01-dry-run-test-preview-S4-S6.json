@@ -1,0 +1,24 @@
+{
+ "tool": "revit_run_actions",
+ "args": {
+  "steps": [
+   {
+    "action": "delete",
+    "args": {
+     "element_ids": [
+      2721699
+     ]
+    }
+   },
+   {
+    "action": "set_parameter",
+    "args": {
+     "element_id": 1255570,
+     "parameter": "Name",
+     "value": "OFFICE"
+    }
+   }
+  ],
+  "dry_run": true
+ }
+}

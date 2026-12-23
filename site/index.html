@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markup to Specs: interactive demo</title>
+<meta name="description" content="Review a designer's redlines on a townhouse plan one change at a time, then apply the approved ones to a 3D model.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 13V3h12v10z' fill='white' stroke='%231d262c' stroke-width='2'/><path d='M5 10l6-5' stroke='%23c8102e' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Markup to Specs</h1>
+  <p>A designer marked up this plan. Each note is now a separate spec: check how it was read, approve the ones you want, and apply them to the model.</p>
+  <p class="notice">This is a demo with sample data. The AI readings and replies are scripted, and nothing connects to Revit or Gemini.</p>
+</header>
+<main>
+  <section class="sheet" aria-label="Drawing">
+    <div class="tools">
+      <div class="seg" id="views" role="group" aria-label="View">
+        <button type="button" data-view="plan">Plan</button><button type="button" data-view="3d">3D</button>
+      </div>
+      <div class="seg" id="levels" role="group" aria-label="Level"></div>
+      <label class="check" id="inkToggle"><input type="checkbox" id="ink" checked> Markup</label>
+    </div>
+    <div class="stage">
+      <svg id="plan" role="img" aria-label="Floor plan"></svg>
+      <div id="three" hidden></div>
+    </div>
+    <p class="caption" id="caption"></p>
+  </section>
+  <section class="review" aria-label="Specs">
+    <div id="specs"></div>
+    <div class="send">
+      <p id="status" role="status"></p>
+      <div class="row">
+        <button type="button" class="btn" id="dry">Dry run</button>
+        <button type="button" class="btn primary" id="apply">Apply</button>
+        <button type="button" class="btn quiet" id="undo">Undo last apply</button>
+        <button type="button" class="btn quiet" id="reset">Start over</button>
+      </div>
+    </div>
+  </section>
+</main>
+<noscript>This demo needs JavaScript.</noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

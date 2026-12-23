@@ -1,0 +1,11 @@
+# Publishes the demo to GitLab Pages, for a GitLab copy or mirror of this repo.
+pages:
+  image: python:3.12-slim
+  script:
+    - python tools/build_demo.py
+    - cp -r site public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

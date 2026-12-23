@@ -1,0 +1,15 @@
+# Web apps (markup_app, spec_app)
+fastapi==0.162.5
+google-genai==2.33.0
+mcp==2.3.0
+numpy==2.2.6
+opencv-python-headless==5.1.0.95
+pillow==12.3.0
+pydantic==2.14.4
+python-dotenv==1.2.4
+python-multipart==0.0.32
+uvicorn==0.54.0
+
+# IFC generation and previews (ifc/)
+ifcopenshell==0.9.0.post1
+matplotlib==3.10.9

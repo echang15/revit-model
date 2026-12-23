@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markup specs</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #fff; --ink: #1d1f23; --muted: #6b6f76; --line: #e3e1dc;
+    --accent: #c8102e; --accent-ink: #fff; --ok: #1f7a4d; --warn: #a15c00; --chip: #f0eee9;
+    --focus: #2f6fdd; --ai: #f3f6fc; --me: #fdf3f4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; height: 52px; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .2px; white-space: nowrap; }
+  header h1 span { color: var(--accent); }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+  .pill.ok { background: #e3f2ea; color: var(--ok); } .pill.bad { background: #fbe6e9; color: var(--accent); }
+  .spacer { flex: 1; }
+  .layout { display: grid; grid-template-columns: 210px 1fr; min-height: calc(100vh - 52px); }
+  aside { border-right: 1px solid var(--line); padding: 12px; background: #fbfaf8; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 10px 4px 6px; }
+  .sess { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); font: inherit; }
+  .sess:hover { background: var(--chip); } .sess.active { background: #ece9e3; }
+  .sess small { display: block; color: var(--muted); font-size: 12px; }
+  main { padding: 18px 22px 0; min-width: 0; }
+  button { font: inherit; }
+  .btn { border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--ink); white-space: nowrap; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.ok { border-color: var(--ok); color: var(--ok); }
+  .btn.small { padding: 4px 10px; font-size: 12.5px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .row-spec:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .form { display: grid; gap: 14px; max-width: 720px; }
+  label.f { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
+  select, input[type=text], input[type=number], textarea { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; width: 100%; color: var(--ink); }
+  textarea { min-height: 60px; resize: vertical; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 26px; text-align: center; color: var(--muted); cursor: pointer; background: #fcfbf9; }
+  .drop.over { border-color: var(--accent); color: var(--accent); }
+  .drop img { max-width: 100%; max-height: 260px; border-radius: 8px; margin-top: 10px; }
+  .log { font: 12.5px/1.6 ui-monospace, Consolas, monospace; background: #1d1f23; color: #e8e6e1; border-radius: 10px; padding: 14px 16px; white-space: pre-wrap; max-height: 360px; overflow: auto; }
+  .spin { display: inline-block; width: 13px; height: 13px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s .8s linear infinite; vertical-align: -2px; margin-right: 7px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .muted { color: var(--muted); }
+  .good { color: var(--ok); font-weight: 600; } .bad { color: var(--accent); font-weight: 600; } .issue { color: var(--warn); }
+
+  /* workspace */
+  .ws { display: grid; grid-template-columns: minmax(320px, 2fr) minmax(420px, 3fr); gap: 18px; align-items: start; }
+  .left { position: sticky; top: 70px; max-height: calc(100vh - 140px); overflow: auto; padding-right: 4px; }
+  .summary { margin: 0 0 4px; font-size: 14.5px; }
+  .meta { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .stage { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .stage img { display: block; width: 100%; }
+  .box { position: absolute; border: 2px solid var(--focus); border-radius: 4px; background: rgba(47,111,221,.07); cursor: pointer; }
+  .box b { position: absolute; top: -10px; left: -10px; background: var(--focus); color: #fff; font-size: 10.5px; min-width: 22px; height: 19px; padding: 0 4px; border-radius: 10px; display: grid; place-items: center; }
+  .box.sel { border-color: var(--accent); background: rgba(200,16,46,.12); box-shadow: 0 0 0 3px rgba(200,16,46,.22); z-index: 2; }
+  .box.sel b { background: var(--accent); }
+  .box.dim { opacity: .3; }
+  .listhead { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font-size: 12.5px; color: var(--muted); }
+  .listhead .linkbtn { border: 0; background: none; color: var(--focus); cursor: pointer; padding: 0; font-size: 12.5px; }
+  .specs { display: grid; gap: 6px; }
+  .row-spec { display: grid; grid-template-columns: 22px 34px 1fr; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; cursor: pointer; }
+  .row-spec:hover { border-color: #cfccc5; }
+  .row-spec.sel { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(200,16,46,.12); }
+  .row-spec.gone .t { text-decoration: line-through; color: var(--muted); }
+  .row-spec .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-spec .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+  .sid { font: 700 12px ui-monospace, Consolas, monospace; color: var(--focus); }
+  .chip { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--chip); color: var(--muted); white-space: nowrap; }
+  .chip.manual { background: #fff1df; color: var(--warn); }
+  .chip.low { background: #fbe6e9; color: var(--accent); }
+  .chip.st-approved { background: #e6eefc; color: var(--focus); }
+  .chip.st-applied, .chip.st-done { background: #e3f2ea; color: var(--ok); }
+  .chip.st-rejected { background: #eceae6; color: #8b8e94; }
+  .chip.talk { background: #eef1f8; color: #4a5a7a; }
+
+  /* detail */
+  .detail { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+  .dhead { display: flex; gap: 10px; align-items: center; }
+  .dhead .sid { font-size: 15px; }
+  .dhead input { font-size: 16px; font-weight: 650; border-color: transparent; padding: 4px 6px; }
+  .dhead input:hover { border-color: var(--line); }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 12px; }
+  .closeups { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .closeups figure { margin: 0; }
+  .closeups canvas { width: 100%; aspect-ratio: 7 / 4; background: #1d1f23; border-radius: 8px; display: block; }
+  .closeups figcaption { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .quote { border-left: 3px solid var(--accent); padding: 2px 10px; margin: 12px 0 6px; color: #5a3d40; font-style: italic; }
+  h3.sec { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+  h3.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 12px; margin-top: 8px; }
+  .fields label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+  .fields .ro { font: 12px ui-monospace, Consolas, monospace; color: var(--ink); padding: 8px 0; }
+  .proposed { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fcfbf9; }
+  .dtitle { font-size: 16px; margin: 0; }
+  .lbl { font-size: 12px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
+  .edits { margin: 0; padding-left: 20px; font-size: 14px; } .edits li { margin: 3px 0; }
+  .edits.small { font-size: 12.5px; }
+  .manualbox { border-left: 3px solid var(--warn); background: #fff8ee; padding: 8px 10px; border-radius: 6px; }
+  .proposal .was { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .check { font-size: 13px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #f7f6f3; }
+
+  /* conversation */
+  .thread { display: grid; gap: 10px; }
+  .msg { padding: 10px 12px; border-radius: 10px; max-width: 92%; white-space: pre-wrap; }
+  .msg.user { background: var(--me); justify-self: end; border-bottom-right-radius: 3px; }
+  .msg.ai { background: var(--ai); justify-self: start; border-bottom-left-radius: 3px; }
+  .msg .who { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; white-space: normal; }
+  .proposal { margin-top: 8px; background: #fff; border: 1px solid #cfd8ea; border-radius: 8px; padding: 10px; white-space: normal; }
+  .proposal.done { opacity: .7; }
+  .proposal table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin: 6px 0; }
+  .proposal td { border-top: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+  .proposal td:first-child { color: var(--muted); width: 120px; }
+  .proposal del { color: var(--accent); } .proposal ins { color: var(--ok); text-decoration: none; }
+  .composer { margin-top: 12px; display: grid; gap: 8px; }
+  .composer textarea { min-height: 70px; }
+  .suggest { display: flex; gap: 6px; flex-wrap: wrap; }
+  .suggest button { border: 1px solid var(--line); background: #fbfaf8; border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .suggest button:hover { border-color: var(--focus); color: var(--focus); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+  pre { white-space: pre-wrap; font-size: 12px; background: #f3f1ec; padding: 10px; border-radius: 8px; max-height: 260px; overflow: auto; }
+  .hist { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; padding-left: 18px; }
+
+  /* revit bar */
+  .revitbar { position: sticky; bottom: 0; margin: 0 -22px; padding: 10px 22px; background: var(--panel); border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; z-index: 6; }
+  .seg { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: #fbfaf8; }
+  .seg .seglbl { font-size: 12px; color: var(--muted); padding: 0 10px; white-space: nowrap; }
+  .seg button { border: 0; border-left: 1px solid var(--line); background: transparent; padding: 7px 12px; cursor: pointer; color: var(--ink); white-space: nowrap; font-size: 13px; }
+  .seg button.on { background: var(--ink); color: #fff; }
+  .revitbar .msgtxt { flex: 1; min-width: 240px; font-size: 13px; }
+  .empty { color: var(--muted); padding: 12px 10px; font-size: 13px; }
+  .kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: #fff; }
+  @media (max-width: 1100px) { .ws { grid-template-columns: 1fr; } .left { position: static; max-height: none; } }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } .closeups { grid-template-columns: 1fr; } header { height: auto; flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Markup <span>→</span> Specs</h1>
+  <span id="revitPill" class="pill">Connecting to Revit…</span>
+  <span id="modelPill" class="pill"></span>
+  <div class="spacer"></div>
+  <button class="btn" id="newBtn">New upload</button>
+</header>
+<div class="layout">
+  <aside>
+    <h2>Reviews</h2>
+    <div id="sessions"><div class="empty">No reviews yet.</div></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = async (url, opts = {}) => {
+  if (opts.json !== undefined) { opts = { ...opts, body: JSON.stringify(opts.json), headers: { "Content-Type": "application/json" } }; delete opts.json; }
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+  return r.json();
+};
+const when = t => t ? new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+const KIND_LABEL = { move: "Move", rotate: "Rotate", delete: "Delete", set_parameter: "Set parameter", change_type: "Change type", create_wall: "New wall", place_family: "Place family", manual: "Manual" };
+const STATUS_LABEL = { open: "Open", approved: "Approved", rejected: "Rejected", applied: "Applied", done: "Done" };
+const SUGGEST = ["Re-read the dimension in the close-up.", "Why these elements?", "Wrong element: look again.", "This is two changes: split it."];
+
+let S = null;          // current session (from the server, with .checks)
+let sel = null;        // selected spec id
+let picked = new Set();// specs ticked for a batch preview
+let pollTimer = null, views = [];
+
+// ------------------------------------------------------------ status/sessions
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status"), p = $("#revitPill");
+    if (!s.connected) { p.className = "pill bad"; p.textContent = "Revit not connected"; p.title = s.error || ""; }
+    else if (s.not_running) { p.className = "pill bad"; p.textContent = "Revit not running"; p.title = s.not_running; }
+    else if (s.busy) { p.className = "pill"; p.textContent = "Revit busy"; p.title = s.busy; }
+    else { p.className = "pill ok"; p.textContent = "Revit · " + (s.active || "connected"); p.title = ""; }
+    $("#modelPill").textContent = "Gemini · " + s.model + (s.chat_model !== s.model ? " / " + s.chat_model : "");
+  } catch { $("#revitPill").className = "pill bad"; $("#revitPill").textContent = "Server offline"; }
+}
+
+async function refreshSessions() {
+  const list = await api("/api/sessions"), el = $("#sessions");
+  if (!list.length) { el.innerHTML = '<div class="empty">No reviews yet.</div>'; return; }
+  el.innerHTML = list.map(s => {
+    const c = s.counts || {}, n = Object.values(c).reduce((a, b) => a + b, 0);
+    const sub = s.status !== "ready" ? s.status : `${n} spec${n === 1 ? "" : "s"}` + (c.applied ? ` · ${c.applied} applied` : "") + (c.open ? ` · ${c.open} open` : "");
+    return `<button class="sess ${S && S.id === s.id ? "active" : ""}" data-id="${esc(s.id)}">${esc(s.view)}<small>${when(s.created)} · ${esc(sub)}</small></button>`;
+  }).join("");
+  $$(".sess", el).forEach(b => b.onclick = () => go(b.dataset.id));
+}
+
+// ------------------------------------------------------------ routing
+function go(sid, specId) { location.hash = sid ? `${sid}${specId ? "/" + specId : ""}` : ""; }
+async function route() {
+  const [sid, specId] = decodeURIComponent(location.hash.slice(1)).split("/");
+  if (!sid) return showNew();
+  if (!S || S.id !== sid) { sel = null; picked = new Set(); await openSession(sid); }
+  if (S && S.status === "ready") selectSpec(specId || sel || S.specs.find(x => x.status === "open")?.id || S.specs[0]?.id, false);
+}
+window.addEventListener("hashchange", route);
+
+// ------------------------------------------------------------ new upload
+async function showNew() {
+  S = null; sel = null; clearInterval(pollTimer); refreshSessions();
+  $("#main").innerHTML = `
+    <div class="card form">
+      <div><h2 style="margin:0 0 4px">New markup upload</h2>
+      <div class="muted">Pick the Revit view the markup was made on, then upload a photo or screenshot of the marked-up drawing. Each change Gemini finds becomes its own spec you can talk through and apply on its own.</div></div>
+      <label class="f">Revit view<select id="view"><option>Loading views…</option></select></label>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload marked-up photo or screenshot">
+        <strong>Drop the marked-up photo or screenshot here</strong><br>or click to choose, or paste with Ctrl+V (PNG, JPG or WebP)
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <div id="previewImg"></div>
+      </div>
+      <div class="muted" style="font-size:12.5px">Phone photos are fine: they're turned upright and straightened against the view. Shoot the whole sheet, flat and evenly lit.</div>
+      <label class="f">Notes for Gemini (optional)<textarea id="notes" placeholder="e.g. Markups are from the 12/14 client meeting. Red is the architect, blue is the client."></textarea></label>
+      <div class="bar"><button class="btn primary" id="go" disabled>Find the changes</button><span class="muted" id="hint"></span></div>
+    </div>`;
+  let file = null;
+  const drop = $("#drop"), input = $("#file");
+  const check = () => { $("#go").disabled = !(file && $("#view").value); };
+  const setFile = f => { if (!f) return; file = f; $("#previewImg").innerHTML = `<img alt="" src="${URL.createObjectURL(f)}">`; check(); };
+  drop.onclick = () => input.click();
+  drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } };
+  input.onchange = () => setFile(input.files[0]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); setFile(e.dataTransfer.files[0]); };
+  document.onpaste = e => { const f = [...(e.clipboardData?.files || [])][0]; if (f && $("#drop")) setFile(f); };
+  try {
+    views = await api("/api/views");
+    const groups = {};
+    views.forEach(v => (groups[v.type] ||= []).push(v));
+    $("#view").innerHTML = '<option value="">Choose a view…</option>' + Object.entries(groups).map(([t, vs]) =>
+      `<optgroup label="${esc(t)}">${vs.map(v => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("")}</optgroup>`).join("");
+  } catch (e) { $("#view").innerHTML = `<option value="">Could not load views: ${esc(e.message)}</option>`; }
+  $("#view").onchange = check;
+  $("#go").onclick = async () => {
+    const v = views.find(x => x.name === $("#view").value), fd = new FormData();
+    fd.append("view", v.name); fd.append("view_type", v.type); fd.append("level", v.level || "");
+    fd.append("notes", $("#notes").value); fd.append("file", file);
+    $("#go").disabled = true; $("#hint").innerHTML = '<span class="spin"></span>Uploading…';
+    try { const r = await api("/api/sessions", { method: "POST", body: fd }); go(r.id); }
+    catch (e) { $("#hint").textContent = e.message; $("#go").disabled = false; }
+  };
+}
+
+// ------------------------------------------------------------ session
+async function openSession(id) {
+  clearInterval(pollTimer); document.onpaste = null;
+  try { S = await api(`/api/sessions/${id}`); } catch (e) { $("#main").innerHTML = `<div class="card bad">${esc(e.message)}</div>`; return; }
+  refreshSessions();
+  if (S.status !== "ready") {
+    renderProgress();
+    if (S.status === "analyzing") pollTimer = setInterval(async () => {
+      S = await api(`/api/sessions/${id}`);
+      if (S.status !== "analyzing") { clearInterval(pollTimer); refreshSessions(); if (S.status === "ready") { renderWorkspace(); route(); return; } }
+      renderProgress();
+    }, 2000);
+    return;
+  }
+  renderWorkspace();
+}
+
+function renderProgress() {
+  $("#main").innerHTML = `<div class="card">
+    <h2 style="margin:0 0 10px">${S.status === "error" ? '<span class="bad">Analysis failed</span>' : '<span class="spin"></span>Finding the changes'} · ${esc(S.view)}</h2>
+    <div class="log">${esc((S.log || []).join("\n"))}</div></div>`;
+}
+
+function renderWorkspace() {
+  const a = S.analysis, rg = S.registration || {};
+  const reg = rg.method === "homography" ? `Photo straightened (${rg.inliers} matching features).`
+    : rg.method === "sift" ? `Aligned with the view (${rg.inliers} matching features).` : "Not aligned automatically: assuming the same framing as the view.";
+  const cal = S.calibration ? `Positions calibrated from ${S.calibration.used} room labels.` : "Not calibrated: new walls and placements are blocked.";
+  $("#main").innerHTML = `
+    <div class="ws">
+      <section class="left">
+        <p class="summary">${esc(a.summary)}</p>
+        <div class="meta">${esc(S.view)} · ${esc(reg)} ${esc(cal)}</div>
+        <div class="stage" id="stage"><img id="markupImg" alt="Marked-up drawing" src="/api/sessions/${S.id}/files/${S.markup_file}"><div id="boxes"></div></div>
+        <img id="origImg" alt="" src="/api/sessions/${S.id}/files/original.png" hidden>
+        <div class="listhead"><span id="countTxt"></span><span class="spacer"></span><span id="pickLinks"></span></div>
+        <div class="specs" id="specList"></div>
+        <div class="bar" style="margin-top:12px">
+          <a class="btn small" href="/api/sessions/${S.id}/specs.md">Download all specs (.md)</a>
+          <span class="muted" style="font-size:12px"><span class="kbd">j</span>/<span class="kbd">k</span> next / previous spec</span>
+        </div>
+      </section>
+      <section id="detail"></section>
+    </div>
+    <div class="revitbar" id="revitbar"></div>`;
+  const mi = $("#markupImg"), oi = $("#origImg");
+  mi.onload = oi.onload = () => drawCloseups();
+  renderList(); renderBar();
+}
+
+const spec = id => S.specs.find(x => x.id === id);
+const check = id => S.checks[id] || { steps: [], issues: [] };
+const sendable = x => x.action.kind !== "manual" && !check(x.id).issues.length;  // the app can send it to Revit
+
+function chipsFor(x) {
+  const conf = Math.round((x.confidence || 0) * 100), kind = x.action.kind, talks = x.chat.filter(m => m.role === "user").length;
+  return `<span class="chip st-${x.status}">${STATUS_LABEL[x.status]}</span>
+    <span class="chip ${kind === "manual" ? "manual" : ""}">${esc(KIND_LABEL[kind] || kind)}</span>
+    <span class="chip ${conf < 60 ? "low" : ""}">${conf}% sure</span>
+    ${talks ? `<span class="chip talk">${talks} message${talks > 1 ? "s" : ""}</span>` : ""}`;
+}
+
+function renderList() {
+  const counts = {};
+  S.specs.forEach(x => counts[x.status] = (counts[x.status] || 0) + 1);
+  $("#countTxt").textContent = `${S.specs.length} specs · ` + Object.entries(counts).map(([k, v]) => `${v} ${STATUS_LABEL[k].toLowerCase()}`).join(", ");
+  $("#specList").innerHTML = S.specs.map(x => `
+    <div class="row-spec ${x.id === sel ? "sel" : ""} ${["rejected"].includes(x.status) ? "gone" : ""}" data-id="${x.id}" tabindex="0" role="button" aria-label="${esc(x.id + ": " + x.title)}">
+      ${mode === "some" && x.status === "approved" && sendable(x) ? `<input type="checkbox" data-pick="${x.id}" ${picked.has(x.id) ? "checked" : ""} aria-label="Send ${x.id} with the selection" title="Tick to send with the selection">` : "<span></span>"}
+      <span class="sid">${x.id}</span>
+      <div style="min-width:0"><div class="t">${esc(x.title)}</div><div class="chips">${chipsFor(x)}</div></div>
+    </div>`).join("");
+  $$(".row-spec").forEach(r => {
+    r.onclick = e => { if (e.target.matches("input")) return; go(S.id, r.dataset.id); };
+    r.onkeydown = e => { if (e.key === "Enter") go(S.id, r.dataset.id); };
+  });
+  $$("[data-pick]").forEach(cb => cb.onchange = () => { cb.checked ? picked.add(cb.dataset.pick) : picked.delete(cb.dataset.pick); renderBar(); });
+  const ready = S.specs.filter(x => x.status === "approved" && sendable(x));
+  $("#pickLinks").innerHTML = mode === "some" && ready.length
+    ? `<button class="linkbtn" id="pickAll">Select all approved</button> · <button class="linkbtn" id="pickNone">Clear</button>` : "";
+  if ($("#pickAll")) { $("#pickAll").onclick = () => { picked = new Set(ready.map(x => x.id)); renderList(); renderBar(); };
+                       $("#pickNone").onclick = () => { picked.clear(); renderList(); renderBar(); }; }
+  // boxes on the image; specs from a split share their parent's box
+  const seen = {};
+  $("#boxes").innerHTML = S.specs.filter(x => x.markup_box && x.markup_box.length === 4).map(x => {
+    const [y0, x0, y1, x1] = x.markup_box, key = x.markup_box.join(","), off = (seen[key] = (seen[key] || 0) + 1) - 1;
+    const gone = ["rejected"].includes(x.status) && x.replaced_by;
+    if (gone) return "";
+    return `<div class="box ${x.id === sel ? "sel" : ""} ${["rejected", "applied", "done"].includes(x.status) ? "dim" : ""}" data-box="${x.id}" title="${esc(x.id + ": " + x.title)}"
+      style="top:${y0 / 10}%;left:${x0 / 10}%;height:${(y1 - y0) / 10}%;width:${(x1 - x0) / 10}%"><b style="left:${-10 + off * 26}px">${x.id}</b></div>`;
+  }).join("");
+  $$("[data-box]").forEach(b => b.onclick = () => go(S.id, b.dataset.box));
+}
+
+function selectSpec(id, push = true) {
+  if (!id || !spec(id)) return;
+  if (push) return go(S.id, id);
+  sel = id;
+  renderList(); renderDetail(); renderBar();
+  const row = $(`.row-spec[data-id="${id}"]`);
+  if (row) row.scrollIntoView({ block: "nearest" });
+}
+
+// ------------------------------------------------------------ detail
+function renderDetail() {
+  const x = spec(sel), act = x.action, kind = act.kind, ck = check(x.id), locked = x.status === "applied";
+  const closed = ["rejected", "done"].includes(x.status);
+  const legacyManual = kind === "manual" && !x.proposed_change;
+  const byClaude = kind === "manual" && x.executor === "claude";
+  const decide = locked
+    ? `<button class="btn" id="undoSpec" title="Undo the latest apply of this review in Revit">Undo in Revit</button>`
+    : [kind === "manual" && x.status !== "done" && !legacyManual && !byClaude ? `<button class="btn ok" data-st="done">Done by hand</button>` : "",
+       (kind !== "manual" || byClaude) && x.status === "open" ? `<button class="btn ok" data-st="approved">Approve</button>` : "",
+       x.status !== "rejected" ? `<button class="btn" data-st="rejected">Reject</button>` : "",
+       x.status !== "open" ? `<button class="btn" data-st="open">Reopen</button>` : ""].join("");
+  const edits = kind === "manual"
+    ? `<div class="manualbox">${byClaude
+          ? `<b>Claude Code makes this through the Revit MCP</b>: dry run first, then commit after you approve (ADR-0013). The app does not send it.`
+          : `<b>By hand in Revit</b> (the app can't make this edit${act.manual_reason ? `: ${esc(act.manual_reason)}` : ""})`}
+         <div style="margin-top:4px;white-space:pre-wrap">${x.proposed_change ? esc(x.proposed_change) : '<span class="issue">No exact proposal yet.</span>'}</div></div>`
+    : ck.lines.length ? `<ol class="edits">${ck.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ol>` : "";
+  $("#detail").innerHTML = `<div class="detail">
+    <div class="dhead"><span class="sid">${x.id}</span><h2 class="dtitle">${esc(x.title)}</h2></div>
+    <div class="bar">${chipsFor(x)}<span class="spacer"></span><a class="btn small" href="/api/sessions/${S.id}/specs/${x.id}.md" title="Download this spec as Markdown">.md</a></div>
+    ${x.replaced_by ? `<div class="check">Split into ${x.replaced_by.map(i => `<a href="#${S.id}/${i}">${i}</a>`).join(", ")}.</div>` : ""}
+    <div class="closeups">
+      <figure><canvas id="cuMarkup" width="700" height="400"></canvas><figcaption>The markup (close-up): check every number here</figcaption></figure>
+      <figure><canvas id="cuModel" width="700" height="400"></canvas><figcaption>Same area in Revit now</figcaption></figure>
+    </div>
+    ${x.markup_text ? `<div class="quote">“${esc(x.markup_text)}”</div>` : ""}
+    ${x.reading_notes ? `<div class="issue" style="font-size:13px">Reading note: ${esc(x.reading_notes)}</div>` : ""}
+
+    <h3 class="sec">Proposed change</h3>
+    <div class="proposed">
+      <p style="margin:0 0 8px">${esc(x.description)}</p>
+      ${kind !== "manual" ? `<div class="lbl">Exactly what changes in Revit</div>` : ""}
+      ${edits}
+      ${kind !== "manual" && ck.issues.length ? `<div class="issue" style="margin-top:6px">Can't be sent yet: ${esc(ck.issues.join("; "))}. Tell Gemini what's wrong below and it will propose a fix.</div>` : ""}
+      ${legacyManual ? `<div class="bar" style="margin:8px 0 0"><button class="btn" id="askExact">Get an exact proposal from Gemini</button></div>` : ""}
+      <div class="bar" style="margin:12px 0 0">${decide}${x.status === "approved" && sendable(x) ? '<span class="muted" style="font-size:12.5px">Approved: send it from the Revit bar below.</span>' : ""}</div>
+      ${ck.steps.length ? `<details style="margin-top:8px"><summary>Raw Revit steps</summary><pre>${esc(JSON.stringify(ck.steps, null, 1))}</pre></details>` : ""}
+    </div>
+
+    <h3 class="sec">Talk it through</h3>
+    <div class="thread" id="thread">${x.chat.length ? x.chat.map((m, i) => msgHtml(x, m, i)).join("") : `<div class="muted" style="font-size:13px">Disagree with the proposal? Say what's wrong (“it's 1'-6", not 3'-0"”, “use the pocket door type”, “that's two changes”) and Gemini will propose a revised spec for you to accept or dismiss.</div>`}
+      ${x.thinking ? `<div class="msg ai"><span class="spin"></span>Thinking…</div>` : ""}</div>
+    <div class="composer">
+      <div class="suggest">${SUGGEST.map(q => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <textarea id="chatIn" placeholder="Tell Gemini what to change about ${esc(x.id)}, or ask about it… (Enter to send, Shift+Enter for a new line)" aria-label="Message about ${esc(x.id)}"></textarea>
+      <div class="bar" style="margin:0"><button class="btn primary" id="sendBtn">Send</button><span class="muted" id="chatHint" style="font-size:12.5px"></span></div>
+    </div>
+
+    ${x.history.length ? `<h3 class="sec">History</h3><ul class="hist">${x.history.map(h => `<li>${when(h.at)} · ${esc(h.by)}: ${esc(h.note)}</li>`).join("")}</ul>` : ""}
+  </div>`;
+  wireDetail(x);
+  drawCloseups();
+}
+
+function msgHtml(x, m, i) {
+  const who = m.role === "user" ? "You" : "Gemini";
+  let prop = "";
+  if (m.proposal) {
+    const p = m.proposal, open = p.state === "open";
+    const body = p.type === "revision" ? revisionView(x, p.drafts[0])
+      : `<ol style="margin:6px 0;padding-left:20px">${p.drafts.map(d => `<li><b>${esc(d.title)}</b>${editsOf(d)}</li>`).join("")}</ol>`;
+    prop = `<div class="proposal ${open ? "" : "done"}">
+      <b>${p.type === "revision" ? "Proposed revision" : `Proposed split into ${p.drafts.length} specs`}</b> <span class="chip">${esc(p.state)}</span>${body}
+      ${open && x.status !== "applied" ? `<div class="bar" style="margin:6px 0 0"><button class="btn small primary" data-accept="${i}">Accept</button><button class="btn small" data-dismiss="${i}">Dismiss</button></div>` : ""}</div>`;
+  }
+  return `<div class="msg ${m.role === "user" ? "user" : "ai"}"><div class="who">${who} · ${when(m.at)}</div>${esc(m.text)}${prop}</div>`;
+}
+
+// what a spec or draft would do in Revit, as exact sentences
+function editsOf(d) {
+  if (d.action.kind === "manual") return `<div class="muted" style="font-size:12.5px">By hand: ${esc(d.proposed_change || d.action.manual_reason || "")}</div>`;
+  const c = d.check || { lines: [], issues: [] };
+  return `<ul class="edits small">${c.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` +
+    (c.issues.length ? `<div class="issue" style="font-size:12.5px">Can't be sent: ${esc(c.issues.join("; "))}</div>` : "");
+}
+
+function revisionView(x, d) {
+  const rows = [], nowE = editsOf({ ...x, check: check(x.id) }), newE = editsOf(d);
+  if (nowE !== newE) rows.push(["Revit", nowE, newE]);
+  if ((x.markup_text || "") !== (d.markup_text || "")) rows.push(["reads", esc(x.markup_text || "—"), esc(d.markup_text || "—")]);
+  if ((x.title || "") !== (d.title || "")) rows.push(["title", esc(x.title), esc(d.title)]);
+  if ((x.description || "") !== (d.description || "")) rows.push(["change", esc(x.description), esc(d.description)]);
+  if (Math.round((x.confidence || 0) * 100) !== Math.round((d.confidence || 0) * 100)) rows.push(["confidence", Math.round(x.confidence * 100) + "%", Math.round(d.confidence * 100) + "%"]);
+  if (!rows.length) return `<div class="muted" style="font-size:12.5px;margin-top:4px">No change to the spec.</div>`;
+  return `<table>${rows.map(([k, o, n]) => `<tr><td>${esc(k)}</td><td><div class="was">Now</div>${o}<div class="was" style="margin-top:6px">Proposed</div>${n}</td></tr>`).join("")}</table>`;
+}
+
+function wireDetail(x) {
+  $$("[data-st]").forEach(b => b.onclick = async () => {
+    try { S = await api(`/api/sessions/${S.id}/specs/${x.id}`, { method: "PATCH", json: { status: b.dataset.st } });
+      if (b.dataset.st === "approved") picked.add(x.id); else picked.delete(x.id); refresh(); }
+    catch (e) { alert(e.message); }
+  });
+  const undoBtn = $("#undoSpec");
+  if (undoBtn) undoBtn.onclick = undo;
+  const ask = $("#askExact");
+  if (ask) ask.onclick = () => { $("#chatIn").value = "Turn this into an exact proposal: decide what the markup most likely means and what exactly should change, and propose it as a revision."; send(); };
+  $$("[data-q]").forEach(b => b.onclick = () => { $("#chatIn").value = b.dataset.q; $("#chatIn").focus(); });
+  $("#chatIn").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
+  $("#sendBtn").onclick = send;
+  $$("[data-accept]").forEach(b => b.onclick = () => decideProposal(x, +b.dataset.accept, true));
+  $$("[data-dismiss]").forEach(b => b.onclick = () => decideProposal(x, +b.dataset.dismiss, false));
+  $("#thread").lastElementChild?.scrollIntoView?.({ block: "nearest" });
+
+  async function send() {
+    const text = $("#chatIn").value.trim();
+    if (!text || x.thinking) return;
+    x.thinking = true;
+    $("#thread").insertAdjacentHTML("beforeend", `<div class="msg user"><div class="who">You · now</div>${esc(text)}</div><div class="msg ai" id="thinking"><span class="spin"></span>Gemini is looking at the markup…</div>`);
+    $("#thinking").scrollIntoView({ block: "nearest" });
+    $("#chatIn").value = ""; $("#sendBtn").disabled = true;
+    try { S = await api(`/api/sessions/${S.id}/specs/${x.id}/chat`, { method: "POST", json: { message: text } }); if (sel === x.id) refresh(); else renderList(); }
+    catch (e) { x.thinking = false; if (sel === x.id) { renderDetail(); $("#chatIn").value = text; $("#chatHint").innerHTML = `<span class="bad">${esc(e.message)}</span>`; } }
+  }
+}
+
+async function decideProposal(x, turn, accept) {
+  try { S = await api(`/api/sessions/${S.id}/specs/${x.id}/proposal`, { method: "POST", json: { turn, accept } }); refresh(); }
+  catch (e) { alert(e.message); }
+}
+
+function refresh() { refreshSessions(); renderList(); renderDetail(); renderBar(); }
+
+function drawCloseups() {
+  if (!sel) return;
+  const x = spec(sel);
+  draw($("#cuMarkup"), $("#markupImg"), x.markup_box);
+  draw($("#cuModel"), $("#origImg"), x.original_box);
+}
+function draw(cv, img, b) {
+  if (!cv || !img || !img.complete || !img.naturalWidth) return;
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#1d1f23"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!b || b.length !== 4) { ctx.fillStyle = "#8b8e94"; ctx.font = "16px system-ui"; ctx.fillText("No location for this spec", 20, 34); return; }
+  const W = img.naturalWidth, H = img.naturalHeight;
+  let [y0, x0, y1, x1] = b.map(v => v / 1000);
+  const pad = 0.3 * Math.max(x1 - x0, (y1 - y0) * H / W, 0.04);
+  x0 = Math.max(0, x0 - pad); x1 = Math.min(1, x1 + pad); y0 = Math.max(0, y0 - pad * W / H); y1 = Math.min(1, y1 + pad * W / H);
+  const sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = Math.min(cv.width / sw, cv.height / sh);
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, x0 * W, y0 * H, sw, sh, (cv.width - sw * k) / 2, (cv.height - sh * k) / 2, sw * k, sh * k);
+}
+
+// ------------------------------------------------------------ Revit
+// Approved specs go to Revit in one of three ways: one at a time, a selection, or all at once.
+const MODES = { one: "One at a time", some: "Selection", all: "All approved" };
+let mode = (() => { try { return localStorage.getItem("sendMode") || "one"; } catch { return "one"; } })();
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+const readySpecs = () => S.specs.filter(x => x.status === "approved" && sendable(x));
+
+function targets() {
+  const ready = readySpecs().map(x => x.id);
+  if (mode === "all") return ready;
+  if (mode === "some") return ready.filter(id => picked.has(id));
+  return ready.includes(sel) ? [sel] : ready.slice(0, 1);  // one: the open spec if it's ready, else the first
+}
+
+function renderBar() {
+  const pv = S.preview, last = [...(S.applies || [])].reverse().find(a => a.ok && !a.undone);
+  const ready = readySpecs(), ids = targets(), lab = ids.join(", ");
+  const blockedApproved = S.specs.filter(x => x.status === "approved" && !sendable(x));
+  const matches = pv && pv.ok && sameSet(pv.spec_ids, ids) && sameSet(pv.requested, ids);
+
+  let msg;
+  if (!ready.length) msg = blockedApproved.length ? "" : "No approved specs waiting. Approve a spec to send it to Revit.";
+  else if (mode === "one") { const x = spec(ids[0]); msg = `Next: <b>${x.id}</b> ${esc(x.title)} <span class="muted">(${ready.indexOf(x) + 1} of ${ready.length} approved)</span>`; }
+  else if (mode === "some") msg = ids.length ? `${ids.length} of ${ready.length} approved spec${ready.length > 1 ? "s" : ""} selected: ${esc(lab)}` : `Tick approved specs in the list to send them together (${ready.length} available).`;
+  else msg = `${ready.length} approved spec${ready.length > 1 ? "s" : ""}: ${esc(lab)}. They go in as one undo step.`;
+  if (blockedApproved.length) msg += ` <span class="issue">Approved but blocked: ${esc(blockedApproved.map(x => `${x.id} (${x.action.kind === "manual" ? (x.executor === "claude" ? "Claude Code does it via MCP" : "by hand") : check(x.id).issues.join("; ")})`).join(", "))}.</span>`;
+
+  let status = "";
+  if (pv) {
+    const skipped = pv.plan.filter(p => p.issues.length);
+    status = pv.ok ? `<span class="good">Dry run passed for ${esc(pv.spec_ids.join(", "))}</span>: ${pv.steps.length} Revit step${pv.steps.length > 1 ? "s" : ""}, rolled back.`
+      : `<span class="bad">${pv.steps.length ? "Dry run failed in Revit" : "Nothing to send"}</span> for ${esc(pv.requested.join(", "))}.`;
+    if (skipped.length) status += ` <span class="issue">Skipped: ${esc(skipped.map(p => `${p.spec_id} (${p.issues.join("; ")})`).join(", "))}.</span>`;
+    status += ` <details style="display:inline-block"><summary>details</summary><pre>${esc(JSON.stringify({ steps: pv.steps, result: pv.result }, null, 1))}</pre></details>`;
+  } else {
+    const lastAny = [...(S.applies || [])].reverse()[0];
+    if (lastAny && !lastAny.ok) status = `<span class="bad">Apply failed for ${esc(lastAny.spec_ids.join(", "))}:</span> ${esc(String(lastAny.result).slice(0, 240))}`;
+    else if (last) status = `<span class="good">Applied ${esc(last.spec_ids.join(", "))}</span> ${when(last.at)}.` + (last.undo_partial ? ` <span class="issue">${esc(last.undo_partial)}</span>` : "");
+  }
+
+  const what = mode === "one" ? lab : mode === "some" ? `${ids.length} selected` : `all ${ids.length}`;
+  const primary = !ids.length ? ""
+    : matches ? `<button class="btn primary" id="applyBtn">Apply ${esc(what)} to Revit</button>`
+    : `<button class="btn primary" id="previewBtn">Preview ${esc(what)} (dry run)</button>`;
+  const next = mode === "one" && ready.length > 1 ? `<button class="btn" id="nextBtn" title="Go to the next approved spec">Next ›</button>` : "";
+
+  $("#revitbar").innerHTML = `
+    <div class="seg" role="radiogroup" aria-label="Send approved specs to Revit">
+      <span class="seglbl">Send approved specs</span>
+      ${Object.entries(MODES).map(([k, v]) => `<button role="radio" aria-checked="${k === mode}" class="${k === mode ? "on" : ""}" data-mode="${k}">${v}${k === "all" ? ` (${ready.length})` : ""}</button>`).join("")}
+    </div>
+    <div class="msgtxt" id="barMsg">${msg}${status ? `<div style="margin-top:2px">${status}</div>` : ""}</div>
+    ${primary}${next}
+    ${last ? `<button class="btn" id="undoBtn" title="Undo ${esc(last.spec_ids.join(", "))} in Revit">Undo ${esc(last.spec_ids.join(", "))}</button>` : ""}`;
+  $$("[data-mode]").forEach(b => b.onclick = () => {
+    mode = b.dataset.mode; try { localStorage.setItem("sendMode", mode); } catch {}
+    renderList(); renderBar();
+  });
+  if ($("#previewBtn")) $("#previewBtn").onclick = () => runPreview(ids);
+  if ($("#applyBtn")) $("#applyBtn").onclick = runApply;
+  if ($("#nextBtn")) $("#nextBtn").onclick = () => { const r = ready.map(x => x.id); go(S.id, r[(r.indexOf(ids[0]) + 1) % r.length]); };
+  if ($("#undoBtn")) $("#undoBtn").onclick = undo;
+}
+
+function busy(text) { $("#barMsg").innerHTML = `<span class="spin"></span>${text}`; $$("#revitbar button").forEach(b => b.disabled = true); }
+
+async function runPreview(ids) {
+  busy(`Dry run of ${esc(ids.join(", "))} in Revit… If Revit asks for approval (used for moving groups), approve it there.`);
+  try { S = await api(`/api/sessions/${S.id}/preview`, { method: "POST", json: { spec_ids: ids } }); refresh(); }
+  catch (e) { renderBar(); $("#barMsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+}
+
+async function runApply() {
+  const pv = S.preview, n = pv.spec_ids.length;
+  if (!confirm(`Apply ${n === 1 ? "this spec" : `these ${n} specs`} to the Revit model?\n\n${pv.spec_ids.map(i => `${i}: ${spec(i).title}`).join("\n")}\n\n${pv.steps.length} step(s), as one undo step.`)) return;
+  busy("Applying in Revit… Approve in Revit if it asks.");
+  try {
+    S = await api(`/api/sessions/${S.id}/apply`, { method: "POST", json: { hash: pv.hash } });
+    picked = new Set([...picked].filter(i => spec(i)?.status === "approved"));
+    const nextReady = readySpecs()[0];
+    if (mode === "one" && nextReady) { go(S.id, nextReady.id); refreshSessions(); renderBar(); } else refresh();
+  } catch (e) { try { S = await api(`/api/sessions/${S.id}`); } catch {} refresh(); $("#barMsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+}
+
+async function undo() {
+  const last = [...(S.applies || [])].reverse().find(a => a.ok && !a.undone);
+  if (!last || !confirm(`Undo ${last.spec_ids.join(", ")} in Revit? This only works while it is still the latest change in Revit.`)) return;
+  busy("Undoing in Revit…");
+  try { S = await api(`/api/sessions/${S.id}/undo`, { method: "POST" }); refresh(); }
+  catch (e) { renderBar(); $("#barMsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+}
+
+document.addEventListener("keydown", e => {
+  if (!S || S.status !== "ready" || e.target.matches("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = S.specs.findIndex(x => x.id === sel);
+  if (e.key === "j" && i < S.specs.length - 1) go(S.id, S.specs[i + 1].id);
+  if (e.key === "k" && i > 0) go(S.id, S.specs[i - 1].id);
+});
+
+$("#newBtn").onclick = () => { if (location.hash) location.hash = ""; else showNew(); };
+refreshStatus(); setInterval(refreshStatus, 15000);
+refreshSessions().then(route);
+</script>
+</body>
+</html>

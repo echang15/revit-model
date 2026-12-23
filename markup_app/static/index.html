@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markup → Revit</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #fff; --ink: #1d1f23; --muted: #6b6f76; --line: #e3e1dc;
+    --accent: #c8102e; --accent-ink: #fff; --ok: #1f7a4d; --warn: #a15c00; --chip: #f0eee9;
+    --focus: #2f6fdd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .pill.ok { background: #e3f2ea; color: var(--ok); } .pill.bad { background: #fbe6e9; color: var(--accent); }
+  .spacer { flex: 1; }
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 53px); }
+  aside { border-right: 1px solid var(--line); padding: 14px; background: #fbfaf8; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 14px 4px 6px; }
+  .sess { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--ink); font: inherit; }
+  .sess:hover { background: var(--chip); } .sess.active { background: #ece9e3; }
+  .sess small { display: block; color: var(--muted); font-size: 12px; }
+  main { padding: 22px 28px 60px; max-width: 1500px; }
+  button.primary, button.secondary, button.danger { font: inherit; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 1px solid transparent; }
+  button.primary { background: var(--accent); color: var(--accent-ink); }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.secondary { background: var(--panel); border-color: var(--line); color: var(--ink); }
+  button.danger { background: var(--panel); border-color: var(--accent); color: var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .form { display: grid; gap: 14px; max-width: 720px; }
+  label.f { display: grid; gap: 6px; font-weight: 600; font-size: 13px; }
+  select, input[type=text], input[type=number], textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; width: 100%; }
+  textarea { min-height: 64px; resize: vertical; }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; padding: 28px; text-align: center; color: var(--muted); cursor: pointer; background: #fcfbf9; }
+  .drop.over { border-color: var(--accent); color: var(--accent); }
+  .drop img { max-width: 100%; max-height: 280px; border-radius: 8px; margin-top: 10px; }
+  .log { font: 12.5px/1.6 ui-monospace, Consolas, monospace; background: #1d1f23; color: #e8e6e1; border-radius: 10px; padding: 14px 16px; white-space: pre-wrap; max-height: 320px; overflow: auto; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  .summary { font-size: 15px; margin: 0 0 6px; }
+  .muted { color: var(--muted); }
+  .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .pane { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .pane h3 { position: absolute; left: 8px; top: 8px; margin: 0; font-size: 12px; background: rgba(255,255,255,.92); padding: 3px 8px; border-radius: 6px; z-index: 2; }
+  .stage { position: relative; }
+  .stage img { display: block; width: 100%; }
+  .box { position: absolute; border: 2px solid var(--focus); border-radius: 4px; background: rgba(47,111,221,.08); pointer-events: none; transition: all .15s; }
+  .box b { position: absolute; top: -11px; left: -11px; background: var(--focus); color: #fff; font-size: 11px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+  .box.hot { border-color: var(--accent); background: rgba(200,16,46,.14); box-shadow: 0 0 0 3px rgba(200,16,46,.25); }
+  .box.hot b { background: var(--accent); }
+  .box.off { opacity: .25; }
+  .changes { display: grid; gap: 10px; }
+  .chg { display: grid; grid-template-columns: 28px 1fr 280px; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .thumb { width: 280px; height: 160px; border-radius: 8px; background: #1d1f23; border: 1px solid var(--line); }
+  @media (max-width: 1000px) { .chg { grid-template-columns: 28px 1fr; } .thumb { grid-column: 2; width: 100%; height: auto; } }
+  .chg.hot { border-color: var(--accent); }
+  .chg.excluded { opacity: .55; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--focus); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+  .chg h4 { margin: 0; font-size: 14.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chip { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+  .chip.manual { background: #fff1df; color: var(--warn); }
+  .chip.conf-low { background: #fbe6e9; color: var(--accent); }
+  .quote { border-left: 3px solid var(--accent); padding: 2px 10px; margin: 8px 0; color: #5a3d40; font-style: italic; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; margin-top: 10px; }
+  .fields label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .inc { display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .actions { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 30%); padding: 18px 0 6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .result { margin-top: 14px; }
+  .issue { color: var(--warn); font-size: 13px; }
+  .good { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--accent); font-weight: 600; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+  pre { white-space: pre-wrap; font-size: 12px; background: #f3f1ec; padding: 10px; border-radius: 8px; max-height: 260px; overflow: auto; }
+  .empty { color: var(--muted); padding: 12px 10px; font-size: 13px; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } .imgs { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Markup <span>→</span> Revit</h1>
+  <span id="revitPill" class="pill">Connecting to Revit…</span>
+  <span id="modelPill" class="pill"></span>
+  <div class="spacer"></div>
+  <button class="secondary" id="newBtn">New review</button>
+</header>
+<div class="layout">
+  <aside>
+    <h2>Reviews</h2>
+    <div id="sessions"><div class="empty">No reviews yet.</div></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = async (url, opts) => { const r = await fetch(url, opts); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText); return r.json(); };
+let current = null, pollTimer = null, views = [];
+
+const KIND_FIELDS = {
+  move: [["move_right_mm", "Move right (mm)", "number"], ["move_up_mm", "Move up (mm)", "number"]],
+  rotate: [["angle_deg", "Angle ° (CCW)", "number"]],
+  delete: [],
+  set_parameter: [["parameter", "Parameter", "text"], ["value", "New value", "text"]],
+  change_type: [["type_name", "Type name", "text"], ["family", "Family", "text"]],
+  create_wall: [["wall_type", "Wall type", "text"], ["height_mm", "Height (mm)", "number"]],
+  place_family: [["family", "Family", "text"], ["type_name", "Type", "text"], ["rotation_deg", "Rotation °", "number"]],
+  manual: [["manual_reason", "Why manual", "text"]],
+};
+const KIND_LABEL = { move: "Move", rotate: "Rotate", delete: "Delete", set_parameter: "Set parameter", change_type: "Change type", create_wall: "New wall", place_family: "Place family", manual: "Manual" };
+
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status");
+    const p = $("#revitPill");
+    if (!s.connected) { p.className = "pill bad"; p.textContent = "Revit not connected"; p.title = s.error || ""; }
+    else if (s.busy) { p.className = "pill"; p.textContent = "Revit busy"; p.title = s.busy; }
+    else { p.className = "pill ok"; p.textContent = "Revit · " + (s.active || "connected"); }
+    $("#modelPill").textContent = "Vision · " + s.model;
+  } catch { $("#revitPill").className = "pill bad"; $("#revitPill").textContent = "Server offline"; }
+}
+
+async function refreshSessions() {
+  const list = await api("/api/sessions");
+  const el = $("#sessions");
+  if (!list.length) { el.innerHTML = '<div class="empty">No reviews yet.</div>'; return; }
+  el.innerHTML = list.map(s => `<button class="sess ${current && current.id === s.id ? "active" : ""}" data-id="${esc(s.id)}">
+      ${esc(s.view)}<small>${new Date(s.created * 1000).toLocaleString()} · ${esc(s.status)}</small></button>`).join("");
+  el.querySelectorAll(".sess").forEach(b => b.onclick = () => openSession(b.dataset.id));
+}
+
+// ---------------------------------------------------------------- new review
+async function showNew() {
+  current = null; clearInterval(pollTimer); refreshSessions();
+  $("#main").innerHTML = `
+    <div class="card form">
+      <div><h2 style="margin:0 0 4px">New markup review</h2>
+      <div class="muted">Pick the Revit view the screenshot was taken from, then upload the architect's marked-up image.</div></div>
+      <label class="f">Revit view<select id="view"><option>Loading views…</option></select></label>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload marked-up screenshot">
+        <strong>Drop the marked-up screenshot here</strong><br>or click to choose (PNG or JPG)
+        <input type="file" id="file" accept="image/png,image/jpeg" hidden>
+        <div id="previewImg"></div>
+      </div>
+      <label class="f">Notes for the reviewer (optional)<textarea id="notes" placeholder="e.g. Markups are from the 12/14 client meeting; ignore the furniture notes."></textarea></label>
+      <div class="row"><button class="primary" id="go" disabled>Analyze markups</button><span class="muted" id="hint"></span></div>
+    </div>`;
+  let file = null;
+  const drop = $("#drop"), input = $("#file");
+  const setFile = f => { if (!f) return; file = f; $("#previewImg").innerHTML = `<img alt="" src="${URL.createObjectURL(f)}">`; check(); };
+  const check = () => { $("#go").disabled = !(file && $("#view").value); };
+  drop.onclick = () => input.click();
+  drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") input.click(); };
+  input.onchange = () => setFile(input.files[0]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); setFile(e.dataTransfer.files[0]); };
+  document.onpaste = e => { const f = [...(e.clipboardData?.files || [])][0]; if (f && $("#drop")) setFile(f); };
+  try {
+    views = await api("/api/views");
+    const groups = {};
+    views.forEach(v => (groups[v.type] ||= []).push(v));
+    $("#view").innerHTML = '<option value="">Choose a view…</option>' + Object.entries(groups).map(([t, vs]) =>
+      `<optgroup label="${esc(t)}">${vs.map(v => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("")}</optgroup>`).join("");
+  } catch (e) { $("#view").innerHTML = `<option value="">Could not load views: ${esc(e.message)}</option>`; }
+  $("#view").onchange = check;
+  $("#go").onclick = async () => {
+    const v = views.find(x => x.name === $("#view").value);
+    const fd = new FormData();
+    fd.append("view", v.name); fd.append("view_type", v.type); fd.append("level", v.level || "");
+    fd.append("notes", $("#notes").value); fd.append("file", file);
+    $("#go").disabled = true; $("#hint").textContent = "Uploading…";
+    try { const r = await api("/api/sessions", { method: "POST", body: fd }); openSession(r.id); }
+    catch (e) { $("#hint").textContent = e.message; $("#go").disabled = false; }
+  };
+}
+
+// ---------------------------------------------------------------- session
+async function openSession(id) {
+  clearInterval(pollTimer);
+  current = await api(`/api/sessions/${id}`);
+  refreshSessions();
+  render();
+  if (current.status === "analyzing") pollTimer = setInterval(async () => {
+    current = await api(`/api/sessions/${id}`);
+    if (current.status !== "analyzing") { clearInterval(pollTimer); refreshSessions(); }
+    render();
+  }, 2000);
+}
+
+function render() {
+  const s = current;
+  if (s.status === "analyzing" || s.status === "error") {
+    $("#main").innerHTML = `<div class="card">
+      <h2 style="margin:0 0 10px">${s.status === "error" ? '<span class="bad">Analysis failed</span>' : '<span class="spin"></span>Analyzing markups'} · ${esc(s.view)}</h2>
+      <div class="log">${esc((s.log || []).join("\n"))}</div></div>`;
+    return;
+  }
+  const a = s.analysis, review = s.review || a.changes.map((c, i) => ({ index: i, include: c.action.kind !== "manual", action: c.action }));
+  s._review = review;
+  const boxes = (key) => a.changes.map((c, i) => { const b = c[key]; if (!b || b.length !== 4) return "";
+    const [y0, x0, y1, x1] = b; return `<div class="box ${review[i].include ? "" : "off"}" data-i="${i}" style="top:${y0 / 10}%;left:${x0 / 10}%;height:${(y1 - y0) / 10}%;width:${(x1 - x0) / 10}%"><b>${i + 1}</b></div>`; }).join("");
+  const cal = s.calibration ? `Positions calibrated from ${s.calibration.used} room labels.` : "Not calibrated: new walls and placements are disabled.";
+  const rg = s.registration || {};
+  const reg = rg.method === "sift" ? `Screenshot aligned (${rg.inliers} matching features, scale ${rg.scale}).` : "Screenshot not aligned automatically: assuming the same framing as the view.";
+  $("#main").innerHTML = `
+    <p class="summary">${esc(a.summary)}</p>
+    <div class="muted">${esc(s.view)} · ${a.changes.length} change(s) · ${esc(reg)} ${esc(cal)}</div>
+    <div class="imgs">
+      <div class="pane"><h3>Marked up</h3><div class="stage"><img alt="Marked-up screenshot" src="/api/sessions/${s.id}/files/${s.markup_file}">${boxes("markup_box")}</div></div>
+      <div class="pane"><h3>Revit model (now)</h3><div class="stage"><img alt="Clean Revit export" src="/api/sessions/${s.id}/files/original.png">${boxes("original_box")}</div></div>
+    </div>
+    <div class="changes">${a.changes.map((c, i) => changeCard(c, i, review[i])).join("")}</div>
+    <div class="actions">
+      <button class="primary" id="previewBtn">Preview in Revit (dry run)</button>
+      <button class="primary" id="applyBtn" disabled>Apply to Revit</button>
+      <button class="secondary" id="undoBtn" ${s.status === "applied" ? "" : "hidden"}>Undo in Revit</button>
+      <span class="muted" id="actHint">Nothing changes in Revit until you apply a successful preview.</span>
+    </div>
+    <div id="result" class="result"></div>`;
+  wireCards();
+  const mimg = $(".pane img");
+  if (mimg.complete && mimg.naturalWidth) drawThumbs(mimg); else mimg.onload = () => drawThumbs(mimg);
+  if (s.preview) showPreview(s.preview);
+  if (s.applied) showApplied(s.applied);
+}
+
+function changeCard(c, i, r) {
+  const act = r.action, kind = act.kind;
+  const conf = Math.round((c.confidence || 0) * 100);
+  const fields = (KIND_FIELDS[kind] || []).map(([k, label, type]) =>
+    `<label>${esc(label)}<input data-k="${k}" type="${type}" ${type === "number" ? 'step="any"' : ""} value="${esc(act[k] ?? "")}"></label>`).join("");
+  return `<div class="chg ${r.include ? "" : "excluded"}" data-i="${i}">
+    <div class="num">${i + 1}</div>
+    <div>
+      <h4>${esc(c.title)} <span class="chip ${kind === "manual" ? "manual" : ""}">${esc(KIND_LABEL[kind] || kind)}</span>
+        <span class="chip ${conf < 60 ? "conf-low" : ""}">${conf}% sure</span></h4>
+      <div>${esc(c.description)}</div>
+      ${c.markup_text ? `<div class="quote">“${esc(c.markup_text)}”</div>` : ""}
+      ${c.reading_notes ? `<div class="issue">Reading note: ${esc(c.reading_notes)}</div>` : ""}
+      <div class="fields">
+        <label>Action<select data-k="kind">${Object.keys(KIND_FIELDS).map(k => `<option value="${k}" ${k === kind ? "selected" : ""}>${KIND_LABEL[k]}</option>`).join("")}</select></label>
+        ${kind === "manual" ? "" : `<label>Element IDs<input data-k="element_ids" type="text" value="${esc((act.element_ids || []).join(", "))}"></label>`}
+        ${fields}
+      </div>
+      <div class="row" style="margin-top:10px"><label class="inc"><input type="checkbox" data-k="include" ${r.include ? "checked" : ""} ${kind === "manual" ? "disabled" : ""}> Include in Revit update</label>
+      <span class="issue" id="issue-${i}"></span></div>
+    </div>
+    <canvas class="thumb" data-thumb="${i}" width="560" height="320" aria-label="Close-up of markup ${i + 1}"></canvas></div>`;
+}
+
+function drawThumbs(img) {
+  // close-up of each markup, so dimensions and handwriting can be checked against the reading
+  current.analysis.changes.forEach((c, i) => {
+    const cv = document.querySelector(`canvas[data-thumb="${i}"]`), b = c.markup_box;
+    if (!cv || !b || b.length !== 4) return;
+    const W = img.naturalWidth, H = img.naturalHeight;
+    let [y0, x0, y1, x1] = b.map(v => v / 1000);
+    const pad = 0.25 * Math.max(x1 - x0, (y1 - y0) * H / W, 0.04);
+    x0 = Math.max(0, x0 - pad); x1 = Math.min(1, x1 + pad);
+    y0 = Math.max(0, y0 - pad * W / H); y1 = Math.min(1, y1 + pad * W / H);
+    const sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = Math.min(cv.width / sw, cv.height / sh);
+    const ctx = cv.getContext("2d"); ctx.fillStyle = "#1d1f23"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, x0 * W, y0 * H, sw, sh, (cv.width - sw * k) / 2, (cv.height - sh * k) / 2, sw * k, sh * k);
+  });
+}
+
+function wireCards() {
+  const s = current;
+  const hot = (i, on) => document.querySelectorAll(`[data-i="${i}"]`).forEach(el => el.classList.toggle("hot", on));
+  document.querySelectorAll(".chg").forEach(card => {
+    const i = +card.dataset.i, r = s._review[i];
+    card.onmouseenter = () => hot(i, true); card.onmouseleave = () => hot(i, false);
+    card.querySelectorAll("[data-k]").forEach(inp => inp.onchange = () => {
+      const k = inp.dataset.k;
+      if (k === "include") r.include = inp.checked;
+      else if (k === "kind") { r.action = { ...r.action, kind: inp.value }; if (inp.value === "manual") r.include = false; s.review = s._review; render(); return; }
+      else if (k === "element_ids") r.action.element_ids = inp.value.split(/[,\s]+/).filter(Boolean).map(Number);
+      else r.action[k] = inp.type === "number" ? (inp.value === "" ? null : +inp.value) : inp.value;
+      card.classList.toggle("excluded", !r.include);
+      document.querySelectorAll(`.box[data-i="${i}"]`).forEach(b => b.classList.toggle("off", !r.include));
+      s.review = s._review; $("#applyBtn").disabled = true;
+      $("#actHint").textContent = "Changes edited: preview again before applying.";
+    });
+  });
+  $("#previewBtn").onclick = async () => {
+    $("#previewBtn").disabled = true; $("#actHint").innerHTML = '<span class="spin"></span>Running a dry run in Revit… If Revit shows an approval prompt (used for moving groups), approve it there.';
+    try { const pv = await api(`/api/sessions/${s.id}/preview`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changes: s._review }) });
+      s.preview = pv; s.applied = null; showPreview(pv); }
+    catch (e) { $("#actHint").textContent = e.message; }
+    $("#previewBtn").disabled = false;
+  };
+  $("#applyBtn").onclick = async () => {
+    const n = s.preview.steps.length;
+    if (!confirm(`Apply ${n} Revit action(s) to the model? They go in as one undo step.`)) return;
+    $("#applyBtn").disabled = true; $("#actHint").innerHTML = '<span class="spin"></span>Applying in Revit… Approve in Revit if it asks.';
+    try { const r = await api(`/api/sessions/${s.id}/apply`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash: s.preview.hash }) });
+      s.applied = r; s.status = r.ok ? "applied" : s.status; showApplied(r); refreshSessions(); }
+    catch (e) { $("#actHint").textContent = e.message; }
+  };
+  $("#undoBtn").onclick = async () => {
+    if (!confirm("Undo the last change this app made in Revit?")) return;
+    try { await api("/api/undo", { method: "POST" }); $("#actHint").innerHTML = '<span class="good">Undone in Revit.</span>'; $("#undoBtn").hidden = true; }
+    catch (e) { $("#actHint").textContent = "Undo refused: " + e.message; }
+  };
+}
+
+function showPreview(pv) {
+  pv.plan.forEach(p => { const el = $(`#issue-${p.index}`); if (el) el.textContent = p.issues.join(" · "); });
+  const blocked = pv.plan.filter(p => p.issues.length).length;
+  $("#applyBtn").disabled = !pv.ok;
+  $("#actHint").innerHTML = pv.ok
+    ? `<span class="good">Dry run passed: ${pv.steps.length} action(s) ready.</span>${blocked ? ` <span class="issue">${blocked} change(s) skipped (see notes on the cards).</span>` : ""}`
+    : `<span class="bad">${pv.steps.length ? "Dry run failed in Revit" : "Nothing to send to Revit"}.</span>${blocked ? ` <span class="issue">${blocked} change(s) have issues.</span>` : ""}`;
+  $("#result").innerHTML = `<details ${pv.ok ? "" : "open"}><summary>Revit dry-run details</summary><pre>${esc(JSON.stringify({ steps: pv.steps, result: pv.result }, null, 1))}</pre></details>`;
+}
+
+function showApplied(r) {
+  $("#actHint").innerHTML = r.ok ? '<span class="good">Applied to Revit as one undo step.</span>' : `<span class="bad">Apply failed: ${esc(String(r.result).slice(0, 300))}</span>`;
+  $("#undoBtn").hidden = !r.ok;
+  $("#applyBtn").disabled = true;
+  $("#result").innerHTML += `<details><summary>Revit apply details</summary><pre>${esc(JSON.stringify(r.result, null, 1))}</pre></details>`;
+}
+
+$("#newBtn").onclick = showNew;
+refreshStatus(); setInterval(refreshStatus, 15000);
+refreshSessions().then(() => showNew());
+</script>
+</body>
+</html>

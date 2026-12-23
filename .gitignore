@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# per-person Claude Code settings
+.claude/settings.local.json
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# Revit files (models and backups)
+*.rvt
+*.rfa
+*.rte
+
+# private project records: kept on disk, not published (ADR-0014)
+/CHANGELOG.md
+/DOVER_L1_REDLINES.md
+
+# review data: uploaded markups, model exports, conversations
+markup_app/runs/
+spec_app/runs/
+
+# walkthrough: publish the scripts only, not renders, video, voice audio or route data
+/walkthrough/*
+!/walkthrough/*.py
